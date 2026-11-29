@@ -1989,6 +1989,12 @@
   .nov-ed{ flex:1; min-width:0; font:inherit; font-size:22px; line-height:1.3; padding:10px 0; outline:none; white-space:pre-wrap; overflow-wrap:anywhere; -webkit-user-select:text; user-select:text; }
   .nov-ed:empty:before{ content:attr(data-ph); opacity:.45; }
   .nov-ed b, .nov-card .i b, .nb-row b{ font-weight:900; }
+  .nov-ed i, .nov-card .i i, .nb-row i{ font-style:italic; }
+  .nov-ed u, .nov-card .i u, .nb-row u{ text-decoration:underline; }
+  #novFmt{ position:fixed; z-index:200; display:flex; gap:2px; padding:5px; background:#202124; border-radius:14px; box-shadow:0 6px 20px rgba(0,0,0,.4); }
+  #novFmt[hidden]{ display:none; }
+  #novFmt button{ width:46px; height:42px; border:none; border-radius:10px; background:transparent; color:#fff; font-size:21px; font-family:serif; cursor:pointer; padding:0; }
+  #novFmt button.on{ background:#fff; color:#202124; }
   .nov-row.done .nov-ed{ text-decoration:line-through; opacity:.5; }
   .nov-row textarea{ flex:1; min-width:0; font:inherit; font-size:22px; line-height:1.3; color:inherit; background:transparent; border:none; outline:none; padding:10px 0; resize:none; overflow:hidden; display:block; }
   .nov-row input[type=text]{ flex:1; min-width:0; font:inherit; font-size:22px; color:inherit; background:transparent; border:none; outline:none; padding:10px 0; }
@@ -5250,6 +5256,29 @@ if ('serviceWorker' in navigator) {
       });
       ov.appendChild(fab);
     }
+    // v133b: floating format bar (bold / italic / underline) that appears under a selected word or sentence
+    var fmt = document.createElement('div'); fmt.id = 'novFmt'; fmt.hidden = true;
+    [['bold','B','b'],['italic','I','i'],['underline','U','u']].forEach(function(f){
+      var b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<' + f[2] + '>' + f[1] + '</' + f[2] + '>'; b.setAttribute('data-cmd', f[0]); b.setAttribute('aria-label', f[0]);
+      function act(e){ e.preventDefault(); var a = document.activeElement; if(a && a.classList && a.classList.contains('nov-ed')){ document.execCommand(f[0]); a.dispatchEvent(new Event('input')); upFmt(); } }
+      b.addEventListener('mousedown', function(e){ e.preventDefault(); });
+      b.addEventListener('touchstart', function(e){ act(e); }, { passive:false });
+      b.addEventListener('click', function(e){ if(!('ontouchstart' in window)) act(e); else e.preventDefault(); });
+      fmt.appendChild(b);
+    });
+    document.body.appendChild(fmt);
+    function upFmt(){
+      var sl = window.getSelection(), ed = null;
+      if(sl && sl.rangeCount && !sl.isCollapsed){ var n = sl.anchorNode; n = n && (n.nodeType === 1 ? n : n.parentNode); ed = n && n.closest ? n.closest('.nov-ed') : null; }
+      if(!ed || ov.hidden){ fmt.hidden = true; return; }
+      var r = sl.getRangeAt(0).getBoundingClientRect();
+      fmt.hidden = false;
+      var w = fmt.offsetWidth || 150, left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+      var top = r.bottom + 14; if(top > window.innerHeight - 70) top = Math.max(8, r.top - 62);
+      fmt.style.left = left + 'px'; fmt.style.top = top + 'px';
+      [].forEach.call(fmt.children, function(b){ var on = false; try{ on = document.queryCommandState(b.getAttribute('data-cmd')); }catch(e){} b.classList.toggle('on', on); });
+    }
+    document.addEventListener('selectionchange', function(){ clearTimeout(upFmt._t); upFmt._t = setTimeout(upFmt, 60); });
     var undoStack = [];  // v132: deleted rows (per note) that can be brought back
     function delRow(note, idx){ var it = note.items.splice(idx, 1)[0]; if(it && (it.t || '').trim()) undoStack.push({ id:note.id, idx:idx, it:it }); if(!note.items.length) note.items.push({ t:'', d:false }); }
     function renderEdit(focus){
@@ -5271,10 +5300,6 @@ if ('serviceWorker' in navigator) {
         save(); view = 'list'; renderOv();
       });
       top.appendChild(bk); top.appendChild(pin); top.appendChild(col); top.appendChild(del);
-      var bold = el('button', 'nov-ib', '<b style="font-size:20px;font-family:serif">B</b>'); bold.type = 'button'; bold.id = 'novBold'; bold.setAttribute('aria-label', 'בולד'); bold.title = 'בולד – סמנו מילה או משפט';
-      bold.addEventListener('mousedown', function(e){ e.preventDefault(); }); bold.addEventListener('touchstart', function(e){ e.preventDefault(); bold.click(); }, { passive:false });
-      bold.addEventListener('click', function(){ var f = document.activeElement; if(f && f.classList && f.classList.contains('nov-ed')){ document.execCommand('bold'); f.dispatchEvent(new Event('input')); } });
-      top.appendChild(bold);
       var lastDel = null; for(var u = undoStack.length - 1; u >= 0; u--){ if(undoStack[u].id === note.id){ lastDel = u; break; } }
       if(lastDel !== null){
         var und = el('button', 'nov-ib', I.flipBack); und.type = 'button'; und.id = 'novUndo'; und.setAttribute('aria-label', 'חזור (שחזר שורה שנמחקה)'); und.title = 'חזור – שחזר שורה שנמחקה';
@@ -5297,7 +5322,7 @@ if ('serviceWorker' in navigator) {
         var row = el('div', 'nov-row' + (it.d ? ' done' : ''));
         var box = el('div', 'nov-box', it.d ? '✓' : ''); box.addEventListener('click', function(){ it.d = !it.d; save(); renderEdit(); });
         var inp = el('div', 'nov-ed'); inp.contentEditable = 'true'; inp.innerHTML = rich(it); inp.setAttribute('dir', 'rtl'); inp.setAttribute('data-ph', 'פריט'); inp.setAttribute('role', 'textbox');
-        inp.addEventListener('input', function(){ it.t = inp.textContent; var h = cleanHtml(inp); if(h.indexOf('<b>') >= 0) it.h = h; else delete it.h; save(); });
+        inp.addEventListener('input', function(){ it.t = inp.textContent; var h = cleanHtml(inp); if(h.indexOf('<') >= 0) it.h = h; else delete it.h; save(); });
         inp.addEventListener('paste', function(e){ e.preventDefault(); var tx = ((e.clipboardData || window.clipboardData).getData('text') || '').replace(/\s*\n\s*/g, ' '); document.execCommand('insertText', false, tx); });
         inp.addEventListener('keydown', function(e){
           if(e.key === 'Enter'){ e.preventDefault(); note.items.splice(idx + 1, 0, { t:'', d:false }); save(); renderEdit(idx + 1); }
@@ -5359,10 +5384,13 @@ if ('serviceWorker' in navigator) {
       [].forEach.call(node.childNodes, function(ch){
         if(ch.nodeType === 3) out += esc(ch.nodeValue);
         else if(ch.nodeType === 1){
-          var tg = ch.tagName, inner = cleanHtml(ch), fw = ch.style && ch.style.fontWeight;
+          var tg = ch.tagName, inner = cleanHtml(ch), st = ch.style || {}, fw = st.fontWeight;
           if(tg === 'BR') return;
-          if(tg === 'B' || tg === 'STRONG' || fw === 'bold' || +fw >= 600) out += inner ? '<b>' + inner + '</b>' : '';
-          else out += inner;
+          if(!inner){ return; }
+          if(tg === 'B' || tg === 'STRONG' || fw === 'bold' || +fw >= 600) inner = '<b>' + inner + '</b>';
+          if(tg === 'I' || tg === 'EM' || st.fontStyle === 'italic') inner = '<i>' + inner + '</i>';
+          if(tg === 'U' || /underline/.test(st.textDecoration || st.textDecorationLine || '')) inner = '<u>' + inner + '</u>';
+          out += inner;
         }
       });
       return out;
