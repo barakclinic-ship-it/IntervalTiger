@@ -1991,6 +1991,7 @@
   .nov-ed b, .nov-card .i b, .nb-row b{ font-weight:900; }
   .nov-ed i, .nov-card .i i, .nb-row i{ font-style:italic; }
   .nov-ed u, .nov-card .i u, .nb-row u{ text-decoration:underline; }
+  .nov-toast{ position:fixed; left:50%; bottom:calc(90px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); background:#202124; color:#fff; padding:10px 18px; border-radius:20px; font-size:14px; font-weight:600; z-index:220; max-width:88vw; text-align:center; }
   #novFmt{ position:fixed; z-index:200; display:flex; gap:2px; padding:5px; background:#202124; border-radius:14px; box-shadow:0 6px 20px rgba(0,0,0,.4); }
   #novFmt[hidden]{ display:none; }
   #novFmt button{ width:46px; height:42px; border:none; border-radius:10px; background:transparent; color:#fff; font-size:21px; font-family:serif; cursor:pointer; padding:0; }
@@ -5145,6 +5146,8 @@
   // previews the current preset's first interval, and a long-press on the
   // number lets you tweak it on the spot; settings (⚙) is for everything
   // bigger (sounds, more intervals, presets).
+  // v136: small bridge so the notes module can turn a note into a workout
+  window.__tiger = { isIdleNow: isIdleNow, makeInterval: makeInterval, makePreset: makePreset, applyWorkout: applyWorkout, preset: function(){ return currentPreset; } };
 })();
 </script>
 
@@ -5209,6 +5212,7 @@ if ('serviceWorker' in navigator) {
       up: ic('<path d="M6 15l6-6 6 6"/>', 24),
       down: ic('<path d="M6 9l6 6 6-6"/>', 24),
       grip: ic('<path d="M5 9h14M5 15h14"/>', 22),
+      timer: ic('<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5"/>', 21),
       flipBack: ic('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>', 19)
     };
     noteBtn.innerHTML = I.note;
@@ -5282,6 +5286,26 @@ if ('serviceWorker' in navigator) {
       [].forEach.call(fmt.children, function(b){ var on = false; try{ on = document.queryCommandState(b.getAttribute('data-cmd')); }catch(e){} b.classList.toggle('on', on); });
     }
     document.addEventListener('selectionchange', function(){ clearTimeout(upFmt._t); upFmt._t = setTimeout(upFmt, 60); });
+    // v136: turn the note into a workout — each row becomes a work block (named after the row), with a rest block between rows
+    var loadArmed = false, loadTimer = null;
+    function novToast(msg){
+      var t = document.createElement('div'); t.className = 'nov-toast'; t.textContent = msg; document.body.appendChild(t);
+      setTimeout(function(){ t.remove(); }, 2600);
+    }
+    function loadNoteToTimer(note){
+      var rows = (note.items || []).filter(function(it){ return (it.t || '').trim(); });
+      if(!rows.length){ novToast('אין שורות בפתק לטעינה'); return; }
+      var T = window.__tiger; if(!T){ return; }
+      if(!T.isIdleNow()){ novToast('עצרו את האימון הרץ לפני טעינה'); return; }
+      var workSec = 50, restSec = 10;
+      try{ var iv = T.preset().intervals || []; if(iv[0] && iv[0].durationSec) workSec = iv[0].durationSec; if(iv[1] && iv[1].durationSec) restSec = iv[1].durationSec; }catch(e){}
+      var ivs = [];
+      rows.forEach(function(it, i){
+        ivs.push(T.makeInterval({ name:it.t.trim().slice(0, 40), durationSec:workSec, color:'#4fc38a', restSec:0 }));
+        if(i < rows.length - 1) ivs.push(T.makeInterval({ name:'הפסקה', durationSec:restSec, color:'#e5585b', restSec:0, soundAssignment:'builtin:beep3' }));
+      });
+      T.applyWorkout(T.makePreset({ name:noteName(note), sets:1, setRestSec:0, intervals:ivs }));
+    }
     var undoStack = [];  // v132: deleted rows (per note) that can be brought back
     function delRow(note, idx){ var it = note.items.splice(idx, 1)[0]; if(it && (it.t || '').trim()) undoStack.push({ id:note.id, idx:idx, it:it }); if(!note.items.length) note.items.push({ t:'', d:false }); }
     function renderEdit(focus){
@@ -5303,6 +5327,12 @@ if ('serviceWorker' in navigator) {
         save(); view = 'list'; renderOv();
       });
       top.appendChild(bk); top.appendChild(pin); top.appendChild(col); top.appendChild(del);
+      var ld = el('button', 'nov-ib' + (loadArmed ? ' danger' : ''), I.timer); ld.type = 'button'; ld.setAttribute('aria-label', 'טען לשעון כאימון'); ld.title = 'טען לשעון: כל שורה = עבודה, בין שורות = הפסקה';
+      ld.addEventListener('click', function(){
+        if(!loadArmed){ loadArmed = true; clearTimeout(loadTimer); loadTimer = setTimeout(function(){ loadArmed = false; if(!ov.hidden && view === 'edit' && byId(editId)) renderEdit(); }, 3000); novToast('לחץ שוב: כל שורה תהפוך לעבודה, עם הפסקה ביניהן. יחליף את האימון הנוכחי'); renderEdit(); return; }
+        loadArmed = false; clearTimeout(loadTimer); loadNoteToTimer(note);
+      });
+      top.appendChild(ld);
       var lastDel = null; for(var u = undoStack.length - 1; u >= 0; u--){ if(undoStack[u].id === note.id){ lastDel = u; break; } }
       if(lastDel !== null){
         var und = el('button', 'nov-ib', I.flipBack); und.type = 'button'; und.id = 'novUndo'; und.setAttribute('aria-label', 'חזור (שחזר שורה שנמחקה)'); und.title = 'חזור – שחזר שורה שנמחקה';
