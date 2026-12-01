@@ -1992,6 +1992,12 @@
   .nov-ed i, .nov-card .i i, .nb-row i{ font-style:italic; }
   .nov-ed u, .nov-card .i u, .nb-row u{ text-decoration:underline; }
   .nov-toast{ position:fixed; left:50%; bottom:calc(90px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); background:#202124; color:#fff; padding:10px 18px; border-radius:20px; font-size:14px; font-weight:600; z-index:220; max-width:88vw; text-align:center; }
+  .nov-menu-ov{ position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:230; display:flex; align-items:center; justify-content:center; }
+  .nov-menu{ background:#202124; color:#fff; border-radius:18px; padding:14px; min-width:240px; max-width:86vw; display:flex; flex-direction:column; gap:8px; }
+  .nov-menu .nm-t{ font-weight:700; font-size:16px; text-align:center; padding:2px 6px 6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .nov-menu button{ font:inherit; font-size:16px; font-weight:600; color:#fff; background:rgba(255,255,255,.12); border:none; border-radius:12px; padding:12px 14px; cursor:pointer; }
+  .nov-menu button.nm-del.armed{ background:#e5484d; }
+  .nov-menu button.nm-cancel{ background:transparent; opacity:.7; }
   #novFmt{ position:fixed; z-index:200; display:flex; gap:2px; padding:5px; background:#202124; border-radius:14px; box-shadow:0 6px 20px rgba(0,0,0,.4); }
   #novFmt[hidden]{ display:none; }
   #novFmt button{ width:46px; height:42px; border:none; border-radius:10px; background:transparent; color:#fff; font-size:21px; font-family:serif; cursor:pointer; padding:0; }
@@ -2039,6 +2045,16 @@
     .nb-count{ font-size:12px; opacity:.7; padding:0 2px; }
     .nb-title{ font-size:23px; font-weight:700; padding:4px 6px 8px; }
     .notes-back > *{ flex-shrink:0; }
+    .notes-back{ touch-action: pan-y; }
+    .nb-row{ font-size:calc(19px * var(--nbs, 1)) !important; min-height:calc(36px * var(--nbs, 1)) !important; }
+    .nb-title{ font-size:calc(23px * var(--nbs, 1)) !important; }
+    .nb-row .nb-box{ flex:0 0 calc(24px * var(--nbs, 1)) !important; width:calc(24px * var(--nbs, 1)) !important; height:calc(24px * var(--nbs, 1)) !important; }
+    .notes-back.nb-over{ display:grid !important; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; align-content:start; padding:8px; }
+    .nb-card{ border-radius:12px; padding:8px 10px; box-shadow:0 1px 3px rgba(0,0,0,.25); cursor:pointer; overflow:hidden; color:#202124; }
+    .nb-card.on{ outline:3px solid #202124; }
+    .nb-card .ct{ font-weight:700; font-size:15px; margin-bottom:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .nb-card .ci{ font-size:13px; opacity:.85; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .nb-card .ci.d{ text-decoration:line-through; opacity:.5; }
     .nb-row .tx{ min-width:0; white-space:normal; overflow-wrap:anywhere; }
     .nb-row{ align-items:flex-start; }
     .nb-row .nb-box{ margin-top:5px; }
@@ -2425,7 +2441,14 @@
     function p2(n){ return (n < 10 ? '0' : '') + n; }
     el.textContent = (h ? h + ':' + p2(m) : p2(m)) + ':' + p2(s) + (reps ? ' + חזרות' : '');
   }
-  function savePresets(){ try{ localStorage.setItem(WORKOUT_KEY, JSON.stringify(currentPreset)); }catch(e){} try{ updateTotal(); }catch(e){} }
+  // v138: a workout loaded from a note stays linked (currentPreset.noteId): timer edits flow back into the note's rows
+  function syncLinkedNote(){
+    if(!currentPreset.noteId || !window.__tigerNotes) return;
+    var names = (currentPreset.intervals || []).filter(function(iv){ return iv.name !== 'הפסקה'; }).map(function(iv){ return iv.name; });
+    if(!names.length) return;
+    if(window.__tigerNotes.setRows(currentPreset.noteId, names) === false){ delete currentPreset.noteId; try{ localStorage.setItem(WORKOUT_KEY, JSON.stringify(currentPreset)); }catch(e){} }
+  }
+  function savePresets(){ try{ localStorage.setItem(WORKOUT_KEY, JSON.stringify(currentPreset)); }catch(e){} try{ updateTotal(); }catch(e){} try{ syncLinkedNote(); }catch(e){} }
   savePresets();
 
   function quickstartPreset(name){
@@ -5182,7 +5205,17 @@
     ov.addEventListener('click', function(e){ if(e.target === ov) ov.remove(); });
     document.body.appendChild(ov);
   })();
-  window.__tiger = { isIdleNow: isIdleNow, makeInterval: makeInterval, makePreset: makePreset, applyWorkout: applyWorkout, preset: function(){ return currentPreset; } };
+  // v139: tapping the logo refreshes the app (checks for a new version first)
+  (function logoRefresh(){
+    var lg = document.querySelector('header .logo'); if(!lg) return;
+    lg.style.cursor = 'pointer'; lg.setAttribute('role', 'button'); lg.setAttribute('aria-label', 'רענון');
+    lg.addEventListener('click', function(){
+      var go = function(){ location.reload(); };
+      try{ if(navigator.serviceWorker && navigator.serviceWorker.getRegistration){ navigator.serviceWorker.getRegistration().then(function(r){ return r ? r.update() : null; }).then(go, go); setTimeout(go, 1500); return; } }catch(e){}
+      go();
+    });
+  })();
+  window.__tiger = { isIdleNow: isIdleNow, makeInterval: makeInterval, makePreset: makePreset, applyWorkout: applyWorkout, save: savePresets, preset: function(){ return currentPreset; } };
 })();
 </script>
 
@@ -5283,7 +5316,9 @@ if ('serviceWorker' in navigator) {
         var pin = el('button', 'pin' + (data.active === n.id ? ' on' : ''), I.pin); pin.type = 'button'; pin.setAttribute('aria-label', 'הצג בשעון'); pin.title = 'הצג בשעון (במסך לרוחב)';
         pin.addEventListener('click', function(e){ e.stopPropagation(); data.active = n.id; save(); renderList(); });
         c.appendChild(pin);
+        longPress(c, function(){ noteMenu(n); });
         c.addEventListener('click', function(){
+          if(Date.now() < lpUntil) return;
           if(isLand()){ data.active = n.id; save(); closeNotes(); return; }  // landscape: just pick the note, no editing
           view = 'edit'; editId = n.id; swOpen = false; delArmed = false; renderOv();
         });
@@ -5340,7 +5375,46 @@ if ('serviceWorker' in navigator) {
         if(i < rows.length - 1) ivs.push(T.makeInterval({ name:'הפסקה', durationSec:restSec, color:'#e5585b', restSec:0, soundAssignment:'builtin:beep3' }));
       });
       try{ localStorage.setItem('tiger_ask_times_v1', '1'); }catch(e){}
-      T.applyWorkout(T.makePreset({ name:noteName(note), sets:1, setRestSec:0, intervals:ivs }));
+      T.applyWorkout(T.makePreset({ name:noteName(note), sets:1, setRestSec:0, noteId:note.id, intervals:ivs }));
+    }
+    // v140: long-press a note (on the clock face, in the list, in the overview) -> small menu: edit / delete
+    var lpUntil = 0;
+    function longPress(node, fn){
+      var tm = null, sx0 = 0, sy0 = 0;
+      function stop(){ if(tm){ clearTimeout(tm); tm = null; } }
+      node.addEventListener('pointerdown', function(e){
+        if(e.button > 0) return;
+        if(tm){ stop(); return; }              // a second finger (pinch) cancels
+        sx0 = e.clientX; sy0 = e.clientY;
+        tm = setTimeout(function(){ tm = null; lpUntil = Date.now() + 500; try{ if(navigator.vibrate) navigator.vibrate(20); }catch(er){} fn(e); }, 550);
+      });
+      node.addEventListener('pointermove', function(e){ if(tm && (Math.abs(e.clientX - sx0) > 10 || Math.abs(e.clientY - sy0) > 10)) stop(); });
+      ['pointerup','pointercancel','pointerleave'].forEach(function(ev){ node.addEventListener(ev, stop); });
+      node.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+    }
+    function noteMenu(note){
+      if(!note) return;
+      var m = document.createElement('div'); m.className = 'nov-menu-ov';
+      var card = document.createElement('div'); card.className = 'nov-menu'; card.setAttribute('dir', 'rtl');
+      var t = document.createElement('div'); t.className = 'nm-t'; t.textContent = noteName(note); card.appendChild(t);
+      function btn(label, cls, fn){ var b = document.createElement('button'); b.type = 'button'; b.textContent = label; if(cls) b.className = cls; b.addEventListener('click', fn); card.appendChild(b); return b; }
+      btn('עדכון / עריכה', '', function(){
+        m.remove();
+        var id = note.id;
+        if(rotBtn && !rotBtn.hidden && isLand()){ rotatedForEdit = true; rotBtn.click(); setTimeout(function(){ openNotes(id); }, 700); }
+        else openNotes(id);
+      });
+      var armed = false, del = btn('מחיקה', 'nm-del', function(){
+        if(!armed){ armed = true; del.textContent = 'בטוח? לחץ שוב למחיקה'; del.classList.add('armed'); return; }
+        data.notes = data.notes.filter(function(n){ return n.id !== note.id; });
+        if(data.active === note.id) data.active = data.notes.length ? data.notes[0].id : null;
+        save(); m.remove();
+        if(!ov.hidden){ view = 'list'; renderOv(); }
+        renderBack();
+      });
+      btn('ביטול', 'nm-cancel', function(){ m.remove(); });
+      m.addEventListener('click', function(e){ if(e.target === m) m.remove(); });
+      m.appendChild(card); document.body.appendChild(m);
     }
     var undoStack = [];  // v132: deleted rows (per note) that can be brought back
     function delRow(note, idx){ var it = note.items.splice(idx, 1)[0]; if(it && (it.t || '').trim()) undoStack.push({ id:note.id, idx:idx, it:it }); if(!note.items.length) note.items.push({ t:'', d:false }); }
@@ -5468,6 +5542,19 @@ if ('serviceWorker' in navigator) {
       var n = activeNote();
       panel.style.setProperty('--note-bg', n ? n.color : COLORS[0]);
       back.innerHTML = '';
+      if(overview && data.notes.length){
+        back.classList.add('nb-over');
+        data.notes.forEach(function(m){
+          var c = el('div', 'nb-card' + (m === n ? ' on' : '')); c.style.background = m.color;
+          c.appendChild(el('div', 'ct')).textContent = noteName(m);
+          (m.items || []).filter(function(it){ return (it.t || '').trim(); }).slice(0, 3).forEach(function(it){ var r = el('div', 'ci' + (it.d ? ' d' : '')); r.innerHTML = rich(it); c.appendChild(r); });
+          longPress(c, function(){ noteMenu(m); });
+          c.addEventListener('click', function(){ if(Date.now() < lpUntil) return; data.active = m.id; save(); overview = false; renderBack(); });
+          back.appendChild(c);
+        });
+        return;
+      }
+      back.classList.remove('nb-over');
       if(n && data.notes.length > 1){
         var idx = data.notes.indexOf(n), pg = el('div', 'nb-pg');
         var pv = el('button', 'nb-ib', I.next); pv.type = 'button'; pv.setAttribute('aria-label', 'פתק קודם');
@@ -5484,7 +5571,7 @@ if ('serviceWorker' in navigator) {
         var r = el('div', 'nb-row' + (it.d ? ' done' : ''));
         r.appendChild(el('div', 'nb-box', it.d ? '✓' : ''));
         r.appendChild(el('span', 'tx')).innerHTML = rich(it);
-        r.addEventListener('click', function(){ it.d = !it.d; save(); renderBack(); });
+        r.addEventListener('click', function(){ if(Date.now() < lpUntil) return; it.d = !it.d; save(); renderBack(); });
         back.appendChild(r);
       });
     }
@@ -5494,6 +5581,48 @@ if ('serviceWorker' in navigator) {
       document.body.classList.toggle('notes-open', on);
       if(!nosave){ try{ localStorage.setItem(OPEN_KEY, on ? '1' : '0'); }catch(e){} }
     }
+    // v138: timer -> note: replace the note's rows with the timer's work-block names (keeps formatting / done state of unchanged rows)
+    window.__tigerNotes = { setRows: function(id, names){
+      var n = byId(id); if(!n) return false;
+      var cur = (n.items || []).filter(function(it){ return (it.t || '').trim(); });
+      if(cur.length === names.length && cur.every(function(it, i){ return it.t.trim() === names[i]; })) return true;
+      var pool = cur.slice();
+      n.items = names.map(function(nm){
+        var k = -1; for(var j = 0; j < pool.length; j++){ if(pool[j].t.trim() === nm){ k = j; break; } }
+        if(k >= 0) return pool.splice(k, 1)[0];
+        return { t:nm, d:false };
+      });
+      save(); renderBack();
+      if(!ov.hidden && view === 'edit' && editId === id) renderEdit();
+      return true;
+    } };
+    // v138: pinch the note on the clock face: spread = bigger text, pinch = smaller; pinching below the minimum shows all notes as cards (like portrait), spreading goes back
+    var NB_KEY = 'tiger_nb_scale_v1', NB_MIN = 0.7, NB_MAX = 2.4, nbScale = 1, overview = false;
+    try{ var sv = parseFloat(localStorage.getItem(NB_KEY)); if(sv >= NB_MIN && sv <= NB_MAX) nbScale = sv; }catch(e){}
+    function applyScale(v){ back.style.setProperty('--nbs', String(v)); }
+    applyScale(nbScale);
+    var pinch = null;
+    longPress(back, function(){ if(!overview) noteMenu(activeNote()); });
+    function dist(t){ var a = t[0], b = t[1]; return Math.sqrt(Math.pow(a.clientX - b.clientX, 2) + Math.pow(a.clientY - b.clientY, 2)); }
+    back.addEventListener('touchstart', function(e){ if(e.touches.length === 2){ pinch = { d0: dist(e.touches), s0: nbScale, raw: 1 }; } }, { passive:true });
+    back.addEventListener('touchmove', function(e){
+      if(!pinch || e.touches.length !== 2) return;
+      e.preventDefault();
+      pinch.raw = dist(e.touches) / pinch.d0;
+      applyScale(Math.max(NB_MIN, Math.min(NB_MAX, pinch.s0 * pinch.raw)));
+    }, { passive:false });
+    function endPinch(e){
+      if(!pinch || e.touches.length >= 2) return;
+      var p = pinch; pinch = null;
+      var target = p.s0 * p.raw;
+      if(!overview && target < NB_MIN * 0.8 && data.notes.length > 0){ overview = true; nbScale = NB_MIN; }
+      else if(overview && p.raw > 1.25){ overview = false; nbScale = NB_MIN; }
+      else nbScale = Math.max(NB_MIN, Math.min(NB_MAX, target));
+      try{ localStorage.setItem(NB_KEY, String(nbScale)); }catch(er){}
+      applyScale(nbScale); renderBack();
+    }
+    back.addEventListener('touchend', endPinch, { passive:true });
+    back.addEventListener('touchcancel', endPinch, { passive:true });
     pruneBlank(); renderBack();
     try{ if(localStorage.getItem(OPEN_KEY) === '1') setOpen(true, true); }catch(e){}
     // swipe the clock side left/right to flip (touch + mouse)
