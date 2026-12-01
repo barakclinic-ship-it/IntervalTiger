@@ -5147,6 +5147,41 @@
   // number lets you tweak it on the spot; settings (⚙) is for everything
   // bigger (sounds, more intervals, presets).
   // v136: small bridge so the notes module can turn a note into a workout
+  // v137: right after a note was loaded as a workout, ask whether to change the base times (all work / all rest blocks at once)
+  (function askTimes(){
+    var flag = null;
+    try{ flag = localStorage.getItem('tiger_ask_times_v1'); localStorage.removeItem('tiger_ask_times_v1'); }catch(e){}
+    if(!flag) return;
+    var isRest = function(iv){ return iv.name === 'הפסקה'; };
+    var ivs = currentPreset.intervals || [];
+    var w0 = ivs.filter(function(i){ return !isRest(i); })[0], r0 = ivs.filter(isRest)[0];
+    var ov = document.createElement('div'); ov.className = 'lib-overlay'; ov.id = 'askTimes';
+    var card = document.createElement('div'); card.className = 'lib-card'; card.setAttribute('dir', 'rtl');
+    function row(label, val){
+      var r = document.createElement('div'); r.className = 'lib-save'; r.style.alignItems = 'center';
+      var l = document.createElement('div'); l.textContent = label; l.style.flex = '1'; l.style.fontWeight = '600';
+      var inp = document.createElement('input'); inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = '1'; inp.max = '5999'; inp.value = String(val); inp.className = 'lib-input'; inp.style.flex = '0 0 100px'; inp.style.textAlign = 'center';
+      r.appendChild(l); r.appendChild(inp); card.appendChild(r); return inp;
+    }
+    var t = document.createElement('div'); t.className = 'lib-title'; t.textContent = 'לעדכן את הזמנים?'; card.appendChild(t);
+    var sub = document.createElement('div'); sub.className = 'lib-sub'; sub.textContent = 'הזמן ישתנה בבת אחת בכל בלוקי העבודה ובכל ההפסקות'; card.appendChild(sub);
+    var wIn = row('עבודה (שניות)', w0 ? w0.durationSec : 50);
+    var rIn = r0 ? row('הפסקה (שניות)', r0.durationSec) : null;
+    var acts = document.createElement('div'); acts.className = 'lib-save';
+    var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'lib-btn primary'; ok.textContent = 'עדכן';
+    var no = document.createElement('button'); no.type = 'button'; no.className = 'lib-btn'; no.textContent = 'השאר כך';
+    no.addEventListener('click', function(){ ov.remove(); });
+    ok.addEventListener('click', function(){
+      var wv = Math.max(1, Math.min(5999, Math.round(Number(wIn.value) || 0))), rv = rIn ? Math.max(1, Math.min(5999, Math.round(Number(rIn.value) || 0))) : 0;
+      if(!wv){ wIn.focus(); return; }
+      var w = clonePreset(currentPreset);
+      w.intervals.forEach(function(iv){ if(isRest(iv)){ if(rv) iv.durationSec = rv; } else iv.durationSec = wv; });
+      applyWorkout(w);
+    });
+    acts.appendChild(ok); acts.appendChild(no); card.appendChild(acts); ov.appendChild(card);
+    ov.addEventListener('click', function(e){ if(e.target === ov) ov.remove(); });
+    document.body.appendChild(ov);
+  })();
   window.__tiger = { isIdleNow: isIdleNow, makeInterval: makeInterval, makePreset: makePreset, applyWorkout: applyWorkout, preset: function(){ return currentPreset; } };
 })();
 </script>
@@ -5304,6 +5339,7 @@ if ('serviceWorker' in navigator) {
         ivs.push(T.makeInterval({ name:it.t.trim().slice(0, 40), durationSec:workSec, color:'#4fc38a', restSec:0 }));
         if(i < rows.length - 1) ivs.push(T.makeInterval({ name:'הפסקה', durationSec:restSec, color:'#e5585b', restSec:0, soundAssignment:'builtin:beep3' }));
       });
+      try{ localStorage.setItem('tiger_ask_times_v1', '1'); }catch(e){}
       T.applyWorkout(T.makePreset({ name:noteName(note), sets:1, setRestSec:0, intervals:ivs }));
     }
     var undoStack = [];  // v132: deleted rows (per note) that can be brought back
