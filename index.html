@@ -5183,20 +5183,30 @@
     function row(label, val){
       var r = document.createElement('div'); r.className = 'lib-save'; r.style.alignItems = 'center';
       var l = document.createElement('div'); l.textContent = label; l.style.flex = '1'; l.style.fontWeight = '600';
-      var inp = document.createElement('input'); inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = '1'; inp.max = '5999'; inp.value = String(val); inp.className = 'lib-input'; inp.style.flex = '0 0 100px'; inp.style.textAlign = 'center';
-      r.appendChild(l); r.appendChild(inp); card.appendChild(r); return inp;
+      var box = document.createElement('div'); box.setAttribute('dir', 'ltr'); box.style.cssText = 'display:flex;align-items:center;gap:4px;flex:0 0 auto;';
+      function num(v, max, unit){
+        var w = document.createElement('div'); w.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:2px;';
+        var i = document.createElement('input'); i.type = 'number'; i.inputMode = 'numeric'; i.min = '0'; i.max = String(max); i.value = String(v); i.className = 'lib-input'; i.style.cssText = 'width:64px;text-align:center;';
+        var u = document.createElement('span'); u.textContent = unit; u.style.cssText = 'font-size:11px;opacity:.65;';
+        w.appendChild(i); w.appendChild(u); box.appendChild(w); return i;
+      }
+      var mIn = num(Math.floor(val / 60), 99, 'דקות');
+      var sep = document.createElement('span'); sep.textContent = ':'; sep.style.cssText = 'font-weight:700;margin-bottom:14px;'; box.appendChild(sep);
+      var sIn = num(val % 60, 59, 'שניות');
+      r.appendChild(l); r.appendChild(box); card.appendChild(r);
+      return { el: mIn, get: function(){ return Math.max(0, Math.min(5999, Math.round(Number(mIn.value) || 0) * 60 + Math.round(Number(sIn.value) || 0))); } };
     }
     var t = document.createElement('div'); t.className = 'lib-title'; t.textContent = 'לעדכן את הזמנים?'; card.appendChild(t);
     var sub = document.createElement('div'); sub.className = 'lib-sub'; sub.textContent = 'הזמן ישתנה בבת אחת בכל בלוקי העבודה ובכל ההפסקות'; card.appendChild(sub);
-    var wIn = row('עבודה (שניות)', w0 ? w0.durationSec : 50);
-    var rIn = r0 ? row('הפסקה (שניות)', r0.durationSec) : null;
+    var wIn = row('עבודה', w0 ? w0.durationSec : 50);
+    var rIn = r0 ? row('הפסקה', r0.durationSec) : null;
     var acts = document.createElement('div'); acts.className = 'lib-save';
     var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'lib-btn primary'; ok.textContent = 'עדכן';
     var no = document.createElement('button'); no.type = 'button'; no.className = 'lib-btn'; no.textContent = 'השאר כך';
     no.addEventListener('click', function(){ ov.remove(); });
     ok.addEventListener('click', function(){
-      var wv = Math.max(1, Math.min(5999, Math.round(Number(wIn.value) || 0))), rv = rIn ? Math.max(1, Math.min(5999, Math.round(Number(rIn.value) || 0))) : 0;
-      if(!wv){ wIn.focus(); return; }
+      var wv = wIn.get(), rv = rIn ? rIn.get() : 0;
+      if(!wv){ wIn.el.focus(); return; }
       var w = clonePreset(currentPreset);
       w.intervals.forEach(function(iv){ if(isRest(iv)){ if(rv) iv.durationSec = rv; } else iv.durationSec = wv; });
       applyWorkout(w);
@@ -5465,10 +5475,16 @@ if ('serviceWorker' in navigator) {
         var row = el('div', 'nov-row' + (it.d ? ' done' : ''));
         var box = el('div', 'nov-box', it.d ? '✓' : ''); box.addEventListener('click', function(){ it.d = !it.d; save(); renderEdit(); });
         var inp = el('div', 'nov-ed'); inp.contentEditable = 'true'; inp.innerHTML = rich(it); inp.setAttribute('dir', 'rtl'); inp.setAttribute('data-ph', 'פריט'); inp.setAttribute('role', 'textbox');
-        inp.addEventListener('input', function(){ it.t = inp.textContent; var h = cleanHtml(inp); if(h.indexOf('<') >= 0) it.h = h; else delete it.h; save(); });
+        function goNext(){ note.items.splice(idx + 1, 0, { t:'', d:false }); save(); renderEdit(idx + 1); }
+        // Android keyboards don't send a real Enter keydown into a contenteditable: catch the line break itself
+        inp.addEventListener('beforeinput', function(e){ if(e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak'){ e.preventDefault(); goNext(); } });
+        inp.addEventListener('input', function(){
+          if(inp.querySelector('br,div,p') || /\n/.test(inp.textContent)){ inp.innerHTML = rich(it); goNext(); return; }
+          it.t = inp.textContent; var h = cleanHtml(inp); if(h.indexOf('<') >= 0) it.h = h; else delete it.h; save();
+        });
         inp.addEventListener('paste', function(e){ e.preventDefault(); var tx = ((e.clipboardData || window.clipboardData).getData('text') || '').replace(/\s*\n\s*/g, ' '); document.execCommand('insertText', false, tx); });
         inp.addEventListener('keydown', function(e){
-          if(e.key === 'Enter'){ e.preventDefault(); note.items.splice(idx + 1, 0, { t:'', d:false }); save(); renderEdit(idx + 1); }
+          if(e.key === 'Enter'){ e.preventDefault(); goNext(); }
           else if(e.key === 'Backspace' && inp.textContent === '' && note.items.length > 1){ e.preventDefault(); delRow(note, idx); save(); renderEdit(Math.max(0, idx - 1)); }
         });
         var x = el('button', 'nov-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'מחק שורה');
