@@ -1834,7 +1834,12 @@
   @media (orientation: landscape) and (max-height: 620px){
     .setsbar .sb-agenda, .col-tools, .col-tool, .add-page, .h-tools, .h-drag{ display: none !important; }
     /* v143: pinch on the timer view in landscape opens the overview (agenda) - read-only, no row tools */
-    .cycles-scroll.agenda.agenda.agenda.agenda.agenda .h-tools, .cycles-scroll.agenda.agenda.agenda.agenda.agenda .h-drag{ display:none !important; }
+    .cycles-scroll.agenda.agenda.agenda.agenda.agenda .h-tools{ display:none !important; }
+    /* v144: the drag handle stays, so sections can be reordered in landscape too */
+    body.is-agenda .setsbar{ pointer-events:none; }
+    .cycles-scroll.agenda.agenda.agenda.agenda.agenda .h-drag{ display:flex !important; top:50% !important; transform:translateY(-50%) !important; inset-inline-end:12px !important; }
+    .cycles-scroll.agenda.agenda.agenda.agenda.agenda .cyc.dragging .h-drag{ transform:translateY(-50%) !important; }
+    .stage.locked .cycles-scroll.agenda.agenda.agenda.agenda.agenda .h-drag{ display:none !important; }
     .setsbar .sb-stepper button{ display: none; }
     .setsbar .sb-stepper span, .cyc-title, .title-input{ pointer-events: none; }
     /* v112: the digits can be tapped to edit - but only while stopped (.stage.locked turns it off while running) */
