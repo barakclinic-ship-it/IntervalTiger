@@ -2020,6 +2020,7 @@
   .nov-row.drag{ background:rgba(0,0,0,.1); border-radius:10px; }
   @media (orientation: landscape) and (max-height: 620px){
     .notes-ov.list .nov-fab{ display:none; }
+    @media (pointer: fine){ .notes-ov.list .nov-fab{ display:flex; } }
     .nov-grid{ grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); }
     .nov-fab{ width:60px; height:60px; bottom:12px; }
     .nov-fab svg{ width:30px; height:30px; }
@@ -5306,7 +5307,8 @@ if ('serviceWorker' in navigator) {
       if(changed) save();
     }
     var rotBtn = document.getElementById('rotateBtn'), rotatedForEdit = false;
-    function isLand(){ return window.matchMedia('(orientation: landscape)').matches; }
+    // v142: 'landscape' means a phone turned sideways (touch); a laptop window is wide too but has a mouse and edits normally
+    function isLand(){ return window.matchMedia('(orientation: landscape)').matches && !window.matchMedia('(pointer: fine)').matches; }
     function closeNotes(){ pruneBlank(); ov.hidden = true; renderBack(); if(rotatedForEdit){ rotatedForEdit = false; if(rotBtn && !isLand()) rotBtn.click(); } }
     function renderOv(focus){ if(view === 'edit' && byId(editId)) renderEdit(focus); else { view = 'list'; renderList(); } }
     function renderList(){
