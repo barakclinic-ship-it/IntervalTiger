@@ -1833,6 +1833,8 @@
   /* v80: landscape is display-only - nothing for editing (no agenda, no +/-, no tools, no add) */
   @media (orientation: landscape) and (max-height: 620px){
     .setsbar .sb-agenda, .col-tools, .col-tool, .add-page, .h-tools, .h-drag{ display: none !important; }
+    /* v143: pinch on the timer view in landscape opens the overview (agenda) - read-only, no row tools */
+    .cycles-scroll.agenda.agenda.agenda.agenda.agenda .h-tools, .cycles-scroll.agenda.agenda.agenda.agenda.agenda .h-drag{ display:none !important; }
     .setsbar .sb-stepper button{ display: none; }
     .setsbar .sb-stepper span, .cyc-title, .title-input{ pointer-events: none; }
     /* v112: the digits can be tapped to edit - but only while stopped (.stage.locked turns it off while running) */
@@ -4830,7 +4832,6 @@
     if(!cyclesScroll.classList.contains('agenda') && keep){ setTimeout(function(){ try{ keep.scrollIntoView({ block:'start' }); }catch(e){} }, 30); }
   }
   function setAgenda(on, focusCard){
-    if(on && landMQ && landMQ.matches) return;
     ivListEl.classList.toggle('agenda', on);
     cyclesScroll.classList.toggle('agenda', on);
     if(on) setSplit(false);
@@ -4869,7 +4870,6 @@
     cyclesScroll.addEventListener('touchmove', function(e){
       if(e.touches.length !== 2 || !d0) return;
       var r = dist(e.touches) / d0;
-      if(landMQ && landMQ.matches) return;
       if(r < 0.8){ d0 = dist(e.touches); pinchStep(true); }
       else if(r > 1.25){ d0 = dist(e.touches); pinchStep(false); }
     }, { passive:true });
