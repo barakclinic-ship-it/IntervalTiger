@@ -525,7 +525,7 @@
   .ready-skip svg{ width: 54px; height: 54px; transform: scaleX(-1); }
   .ready-skip:active{ background: rgba(255,255,255,.2); }
   /* v111: landscape - compact READY screen so the word, the number and the skip button all fit */
-  @media (orientation: landscape) and (max-height: 620px){
+  @media (orientation: landscape) and (max-height: 620px), (orientation: landscape) and (min-width: 1000px){
     .ready-overlay{ gap: 0; }
     .ready-word{ font-size: 26px; letter-spacing: 6px; }
     .ready-num{ font-size: min(36vh, 150px); }
@@ -1606,7 +1606,7 @@
 
   /* v50: phone on its side — app on one half, a real clock on the other */
   .clock-panel{ display:none; }
-  @media (orientation: landscape) and (max-height: 620px){
+  @media (orientation: landscape) and (max-height: 620px), (orientation: landscape) and (min-width: 1000px){
     html, body{ overflow: hidden; }
     .clock-panel{
       display:flex; flex-direction:column; align-items:center; justify-content:center;
@@ -1645,7 +1645,7 @@
   .cycles-scroll.agenda .mid{ align-items:flex-start; gap:0; padding-inline-start: 18px; }
   .cycles-scroll.agenda .cyc-title{ font-size: 15px; letter-spacing: 2px; padding: 0 4px; opacity:.85; }
   .cycles-scroll.agenda .cyc .digits{ padding-inline-start: 0; }
-  @media (orientation: landscape) and (max-height: 620px){
+  @media (orientation: landscape) and (max-height: 620px), (orientation: landscape) and (min-width: 1000px){
     .cyc-title{ font-size: 20px; }
     .cycles-scroll.agenda .cyc{ height: 84px; }
   }
@@ -1658,7 +1658,7 @@
   .cycles-scroll.agenda .cyc .digits{ font-size: 72px; }
   .cycles-scroll.agenda .cyc-title{ font-size: 21px; }
   .cycles-scroll.agenda .cyc{ height: 124px; }
-  @media (orientation: landscape) and (max-height: 620px){
+  @media (orientation: landscape) and (max-height: 620px), (orientation: landscape) and (min-width: 1000px){
     .cyc .digits{ font-size: min(17vw, 34vh, 150px); }
     .cyc-title{ font-size: 30px; }
     .cycles-scroll.agenda .cyc .digits{ font-size: 48px; }
@@ -1675,7 +1675,7 @@
   .setsbar .sb-agenda{ width: 32px; height: 32px; flex-shrink: 0; }
 
   /* v56: landscape = 2/3 app + 1/3 clock, no top header (icons in a slim side column) */
-  @media (orientation: landscape) and (max-height: 620px){
+  @media (orientation: landscape) and (max-height: 620px), (orientation: landscape) and (min-width: 1000px){
     .clock-panel{ width: 33.333%; }
     .clock-h, .clock-m{ font-size: min(44vh, 22vw); }
     .app{ width: 66.667%; }
@@ -1702,7 +1702,7 @@
   .stage .controls #startBtn svg{ width: 50px; height: 50px; }
   .stage .controls #startBtn{ min-height: 80px; }
   .stage .controls .controls-row.secondary .btn{ min-height: 72px; }
-  @media (orientation: landscape) and (max-height: 620px){
+  @media (orientation: landscape) and (max-height: 620px), (orientation: landscape) and (min-width: 1000px){
     .stage .controls .btn svg{ width: 28px; height: 28px; }
     .stage .controls #startBtn svg{ width: 34px; height: 34px; }
     .stage .controls #startBtn{ min-height: 46px; }
@@ -1711,7 +1711,7 @@
   }
 
   /* v57: landscape - no black strip; sets bar floats over the colored page */
-  @media (orientation: landscape) and (max-height: 620px){
+  @media (orientation: landscape) and (max-height: 620px), (orientation: landscape) and (min-width: 1000px){
     .stage{ padding-top: 0; }
     .setsbar{ position: absolute; top: 0; left: 0; right: 0; width: auto; max-width: none; z-index: 9; background: transparent; padding-top: 4px; }
     .stage .cycles-scroll{ top: 0; }
@@ -1757,14 +1757,14 @@
   .stage .controls .volume-row{ order: 5; flex: 0 0 100%; }
   .stage .controls .btn svg{ width: 44px; height: 44px; }
   .stage .controls #startBtn svg{ width: 54px; height: 54px; }
-  @media (orientation: landscape) and (max-height: 620px){
+  @media (orientation: landscape) and (max-height: 620px), (orientation: landscape) and (min-width: 1000px){
     .stage .controls .btn{ min-height: 48px !important; }
     .stage .controls .btn svg{ width: 30px; height: 30px; }
     .stage .controls #startBtn svg{ width: 36px; height: 36px; }
   }
 
   /* v61: landscape - title, digits, set status and controls share one center axis */
-  @media (orientation: landscape) and (max-height: 620px){
+  @media (orientation: landscape) and (max-height: 620px), (orientation: landscape) and (min-width: 1000px){
     .cyc .half{ padding-inline-start: 54px; padding-inline-end: 10px; }
     .add-page{ padding-inline: 54px 10px; }
     .sb-status{ inset: 0 54px 0 10px; }
@@ -1776,7 +1776,7 @@
   .cycles-scroll.agenda .h-tools{ display:grid; grid-template-columns: repeat(2, 36px); gap:6px; inset-inline-end: 56px; }
   .cycles-scroll.agenda .h-tools .h-btn{ width:36px; height:36px; }
   .cycles-scroll.agenda .h-tools .h-btn svg{ width:18px; height:18px; }
-  @media (orientation: landscape) and (max-height: 620px){
+  @media (orientation: landscape) and (max-height: 620px), (orientation: landscape) and (min-width: 1000px){
     .cycles-scroll.agenda .cyc .half{ padding-top:0 !important; padding-bottom:0 !important; align-items:center; justify-content:center; }
     .cycles-scroll.agenda .mid{ justify-content:center; height:100%; }
     .cycles-scroll.agenda .cyc .digits{ line-height:1; }
@@ -1801,7 +1801,7 @@
   .setsbar{ justify-content: space-evenly; }
 
   /* v76: wide landscape (>= 640px): logo / rotate / share live on the black clock side. Narrow landscape: no clock split at all. */
-  @media (orientation: landscape) and (max-height: 620px) and (min-width: 640px){
+  @media (orientation: landscape) and (max-height: 620px) and (min-width: 640px), (orientation: landscape) and (min-width: 1000px) and (min-width: 640px){
     header{ right: 6px; z-index: 40; }
     .clock-panel{ padding-right: 52px; padding-left: 0; z-index: 1; box-sizing: border-box; }
     .app{ position: relative; z-index: 2; }
@@ -1810,7 +1810,7 @@
     .stage .controls{ left: 10px; right: 10px; }
     .setsbar{ padding-inline: 12px; }
   }
-  @media (orientation: landscape) and (max-height: 620px) and (max-width: 639px){
+  @media (orientation: landscape) and (max-height: 620px) and (max-width: 639px), (orientation: landscape) and (min-width: 1000px) and (max-width: 639px){
     .clock-panel{ display: none; }
     .app{ width: 100%; }
     .stage{ right: 0; width: 100%; }
@@ -1819,7 +1819,7 @@
 
   /* v77: wide landscape - every icon in ONE column on the right of the clock; the page keeps only the timer, bigger */
   .col-tools{ display:none; }
-  @media (orientation: landscape) and (max-height: 620px) and (min-width: 640px){
+  @media (orientation: landscape) and (max-height: 620px) and (min-width: 640px), (orientation: landscape) and (min-width: 1000px) and (min-width: 640px){
     .setsbar .sb-agenda{ position: fixed; right: 6px; top: 114px; width: 40px; height: 40px; background: transparent; z-index: 41; }
     .col-tools{ display:flex; flex-direction:column; position:fixed; right:6px; top:158px; width:40px; gap:0; z-index:41; }
     .col-tool{ width:40px; height:40px; padding:0; border:none; background:transparent; color:#fff; opacity:.85; display:flex; align-items:center; justify-content:center; cursor:pointer; }
@@ -1831,7 +1831,7 @@
   }
 
   /* v80: landscape is display-only - nothing for editing (no agenda, no +/-, no tools, no add) */
-  @media (orientation: landscape) and (max-height: 620px){
+  @media (orientation: landscape) and (max-height: 620px), (orientation: landscape) and (min-width: 1000px){
     .setsbar .sb-agenda, .col-tools, .col-tool, .add-page, .h-tools, .h-drag{ display: none !important; }
     /* v143: pinch on the timer view in landscape opens the overview (agenda) - read-only, no row tools */
     .cycles-scroll.agenda.agenda.agenda.agenda.agenda .h-tools{ display:none !important; }
@@ -1866,7 +1866,7 @@
   .lib-ico.armed{ background:#e5484d; border-radius:19px; }
   .lib-toast{ position:fixed; left:50%; bottom:calc(90px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); background:#fff; color:#111; padding:10px 18px; border-radius:20px; font-size:14px; font-weight:600; z-index:70; max-width:88vw; text-align:center; }
   .lib-toast[hidden]{ display:none; }
-  @media (orientation: landscape) and (max-height: 620px){ #libBtn{ display:none !important; } }
+  @media (orientation: landscape) and (max-height: 620px), (orientation: landscape) and (min-width: 1000px){ #libBtn{ display:none !important; } }
 
   /* v83: denser agenda levels (pinch in again) */
   .cycles-scroll.agenda.ag-d1 .cyc{ height:56px !important; margin-bottom:6px !important; border-radius:14px !important; }
@@ -1944,7 +1944,7 @@
   .sb-total{ display:flex; align-items:baseline; justify-content:center; gap:8px; margin:2px 0 4px; font-size:13px; color:rgba(255,255,255,.6); flex-shrink:0; }
   .sb-total b{ font-family:'Bebas Neue','Inter',sans-serif; font-size:22px; font-weight:400; color:#fff; letter-spacing:1px; font-variant-numeric:tabular-nums; }
   .setsbar.running + .sb-total{ display:none; }
-  @media (orientation: landscape) and (max-height: 620px){ .sb-total{ display:none !important; } }
+  @media (orientation: landscape) and (max-height: 620px), (orientation: landscape) and (min-width: 1000px){ .sb-total{ display:none !important; } }
 
   /* v104: half-and-half zoom - two timers (work + rest) share the screen */
   @media (orientation: portrait){
@@ -2025,7 +2025,7 @@
   .nov-addrow svg{ width:34px; height:34px; }
   .nov-grip{ width:36px; height:40px; display:flex; align-items:center; justify-content:center; color:#5f6368; touch-action:none; cursor:grab; flex-shrink:0; }
   .nov-row.drag{ background:rgba(0,0,0,.1); border-radius:10px; }
-  @media (orientation: landscape) and (max-height: 620px){
+  @media (orientation: landscape) and (max-height: 620px), (orientation: landscape) and (min-width: 1000px){
     .notes-ov.list .nov-fab{ display:none; }
     @media (pointer: fine){ .notes-ov.list .nov-fab{ display:flex; } }
     .nov-grid{ grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); }
@@ -2035,7 +2035,7 @@
     .nov-row{ min-height:38px; }
     .nov-body{ padding-bottom:90px; }
   }
-  @media (orientation: landscape) and (max-height: 620px) and (min-width: 640px){
+  @media (orientation: landscape) and (max-height: 620px) and (min-width: 640px), (orientation: landscape) and (min-width: 1000px) and (min-width: 640px){
     .clock-panel{ perspective: 1100px; touch-action: none; user-select: none; -webkit-user-select: none; transition: background .5s; }
     .clock-panel.noted{ background: var(--note-bg, #fff2a8); border-left-color: transparent; }
     .clock-flip{ display:block; position:relative; width:100%; flex:1; transform-style:preserve-3d; transition: transform .6s cubic-bezier(.4,.1,.2,1); }
@@ -2073,6 +2073,21 @@
     .nb-empty{ margin:auto; text-align:center; font-size:14px; opacity:.75; padding:10px; }
     body.notes-open header .header-icon{ color:#202124; filter:none; }
     body.notes-open header .logo{ filter:brightness(0); }
+  }
+  /* v145: wide desktop window: timer | note | clock in three columns */
+  @media (orientation: landscape) and (min-width: 1000px) and (pointer: fine){
+    .app{ width: 40%; }
+    .stage{ right: 60%; width: 40%; }
+    .clock-panel{ width: 60%; flex-direction: row; align-items: stretch; justify-content: flex-start; padding: 0; background:#000 !important; }
+    .clock-panel.noted{ border-left-color: rgba(255,255,255,.18); }
+    .clock-flip{ display: contents !important; }
+    .clock-front{ position: static !important; flex: 0 0 38%; transform: none !important; }
+    .clock-h, .clock-m{ font-size: min(28vh, 9.5vw); }
+    .notes-back{ position: static !important; transform: none !important; backface-visibility: visible !important; -webkit-backface-visibility: visible !important; flex: 1; display: flex; background: var(--note-bg, #fff2a8) !important; padding: 12px 10px 12px 10px; }
+    .notes-back.nb-over{ display: grid !important; }
+    header{ right: calc(60% + 2px); }
+    .cycles-scroll:not(.agenda) .cyc .digits{ font-size: min(9.5vw, 34vh, 260px); }
+    header .header-icon{ color: rgba(255,255,255,.92) !important; }
   }
 </style>
 
@@ -4791,7 +4806,7 @@
   // there, pinch out (or tap a row) to go back to full screens.
   var cyclesScroll = document.getElementById('cyclesScroll');
   // Landscape is display-only: no agenda view and no editing there.
-  var landMQ = window.matchMedia ? window.matchMedia('(orientation: landscape) and (max-height: 620px)') : null;
+  var landMQ = window.matchMedia ? window.matchMedia('(orientation: landscape) and (max-height: 620px), (orientation: landscape) and (min-width: 1000px)') : null;
   var agBeforeLand = false;
   // Agenda density: 0 = normal rows, 1 = slimmer, 2 = thinnest (only time + drag handle) so a long workout fits on one screen.
   var agDensity = 0;
@@ -5647,11 +5662,20 @@ if ('serviceWorker' in navigator) {
     back.addEventListener('touchend', endPinch, { passive:true });
     back.addEventListener('touchcancel', endPinch, { passive:true });
     pruneBlank(); renderBack();
-    try{ if(localStorage.getItem(OPEN_KEY) === '1') setOpen(true, true); }catch(e){}
+    // v145: wide desktop window (mouse): timer | note | clock side by side, the note is always shown (no flip)
+    var deskMQ = window.matchMedia('(orientation: landscape) and (min-width: 1000px) and (pointer: fine)');
+    function applyDesk(){
+      if(deskMQ.matches){ setOpen(true, true); return; }
+      var st = false; try{ st = localStorage.getItem(OPEN_KEY) === '1'; }catch(e){}
+      setOpen(st, true);
+    }
+    applyDesk();
+    if(deskMQ.addEventListener) deskMQ.addEventListener('change', applyDesk);
     // swipe the clock side left/right to flip (touch + mouse)
     var sx = 0, sy = 0, tracking = false;
     function swipeEnd(x, y){
       var dx = x - sx, dy = y - sy;
+      if(deskMQ.matches) return;
       if(Math.max(Math.abs(dx), Math.abs(dy)) > 50) setOpen(!flip.classList.contains('flipped'));
     }
     panel.addEventListener('touchstart', function(e){ if(e.touches.length === 1){ sx = e.touches[0].clientX; sy = e.touches[0].clientY; tracking = true; } else tracking = false; }, { passive:true });
