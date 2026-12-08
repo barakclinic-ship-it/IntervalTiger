@@ -2074,19 +2074,24 @@
     body.notes-open header .header-icon{ color:#202124; filter:none; }
     body.notes-open header .logo{ filter:brightness(0); }
   }
+  .col-dv{ display:none; position:fixed; top:0; bottom:0; width:14px; margin-left:-7px; z-index:60; cursor:col-resize; touch-action:none; background:transparent; }
+  .col-dv::after{ content:''; position:absolute; top:50%; left:50%; width:6px; height:56px; margin:-28px 0 0 -3px; border-radius:3px; background:rgba(0,0,0,.35); box-shadow:0 0 0 1px rgba(255,255,255,.5); transition:background .15s; }
+  .col-dv:hover::after, .col-dv.drag::after{ background:rgba(0,0,0,.65); }
   /* v145: wide desktop window: timer | note | clock in three columns */
   @media (orientation: landscape) and (min-width: 1000px) and (pointer: fine){
-    .app{ width: 40%; }
-    .stage{ right: 60%; width: 40%; }
-    .clock-panel{ width: 60%; flex-direction: row; align-items: stretch; justify-content: flex-start; padding: 0; background:#000 !important; }
+    :root{ --tw: 40; --cw: 22; }
+    .app{ width: calc(var(--tw) * 1vw); }
+    .stage{ right: calc((100 - var(--tw)) * 1vw); width: calc(var(--tw) * 1vw); }
+    .col-dv{ display:block !important; }
+    .clock-panel{ width: calc((100 - var(--tw)) * 1vw); flex-direction: row; align-items: stretch; justify-content: flex-start; padding: 0; background:#000 !important; }
     .clock-panel.noted{ border-left-color: rgba(255,255,255,.18); }
     .clock-flip{ display: contents !important; }
-    .clock-front{ position: static !important; flex: 0 0 38%; transform: none !important; }
-    .clock-h, .clock-m{ font-size: min(28vh, 9.5vw); }
+    .clock-front{ position: static !important; flex: 0 0 calc(var(--cw) * 1vw); min-width: 0; overflow: hidden; transform: none !important; }
+    .clock-h, .clock-m{ font-size: min(28vh, calc(var(--cw) * 0.43vw)); }
     .notes-back{ position: static !important; transform: none !important; backface-visibility: visible !important; -webkit-backface-visibility: visible !important; flex: 1; display: flex; background: var(--note-bg, #fff2a8) !important; padding: 12px 10px 12px 10px; }
     .notes-back.nb-over{ display: grid !important; }
-    header{ right: calc(60% + 2px); }
-    .cycles-scroll:not(.agenda) .cyc .digits{ font-size: min(9.5vw, 34vh, 260px); }
+    header{ right: calc((100 - var(--tw)) * 1vw + 2px); }
+    .cycles-scroll:not(.agenda) .cyc .digits{ font-size: min(calc(var(--tw) * 0.24vw), 34vh, 260px); }
     header .header-icon{ color: rgba(255,255,255,.92) !important; }
   }
 </style>
@@ -5669,6 +5674,31 @@ if ('serviceWorker' in navigator) {
       var st = false; try{ st = localStorage.getItem(OPEN_KEY) === '1'; }catch(e){}
       setOpen(st, true);
     }
+    // v146: draggable dividers between the three columns (timer | note | clock); widths remembered, double-click resets
+    var COLS_KEY = 'tiger_cols_v1', cols = { tw: 40, cw: 22 };
+    try{ var cs = JSON.parse(localStorage.getItem(COLS_KEY) || 'null'); if(cs && cs.tw && cs.cw) cols = cs; }catch(e){}
+    function clampCols(){ cols.tw = Math.max(18, Math.min(62, cols.tw)); cols.cw = Math.max(12, Math.min(40, cols.cw)); if(100 - cols.tw - cols.cw < 20) cols.cw = 100 - cols.tw - 20; }
+    var dvA = document.createElement('div'), dvB = document.createElement('div');
+    dvA.className = dvB.className = 'col-dv'; dvA.title = dvB.title = 'גרור לשינוי רוחב (לחיצה כפולה = איפוס)';
+    document.body.appendChild(dvA); document.body.appendChild(dvB);
+    function applyCols(){
+      clampCols();
+      var st = document.documentElement.style;
+      st.setProperty('--tw', cols.tw); st.setProperty('--cw', cols.cw);
+      dvA.style.left = cols.tw + 'vw'; dvB.style.left = (100 - cols.cw) + 'vw';
+    }
+    function dragDv(dv, fn){
+      dv.addEventListener('pointerdown', function(e){
+        e.preventDefault(); dv.setPointerCapture(e.pointerId); dv.classList.add('drag');
+        function mv(ev){ fn(ev.clientX / window.innerWidth * 100); applyCols(); }
+        function up(){ dv.classList.remove('drag'); dv.removeEventListener('pointermove', mv); dv.removeEventListener('pointerup', up); dv.removeEventListener('pointercancel', up); try{ localStorage.setItem(COLS_KEY, JSON.stringify(cols)); }catch(x){} }
+        dv.addEventListener('pointermove', mv); dv.addEventListener('pointerup', up); dv.addEventListener('pointercancel', up);
+      });
+      dv.addEventListener('dblclick', function(){ cols = { tw: 40, cw: 22 }; applyCols(); try{ localStorage.removeItem(COLS_KEY); }catch(x){} });
+    }
+    dragDv(dvA, function(p){ cols.tw = p; });
+    dragDv(dvB, function(p){ cols.cw = 100 - p; });
+    applyCols();
     applyDesk();
     if(deskMQ.addEventListener) deskMQ.addEventListener('change', applyDesk);
     // swipe the clock side left/right to flip (touch + mouse)
