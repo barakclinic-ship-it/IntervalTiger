@@ -2088,11 +2088,13 @@
     .clock-flip{ display: contents !important; }
     .clock-front{ position: static !important; flex: 0 0 calc(var(--cw) * 1vw); min-width: 0; overflow: hidden; transform: none !important; }
     .clock-h, .clock-m{ font-size: min(28vh, calc(var(--cw) * 0.43vw)); }
-    .notes-back{ position: static !important; transform: none !important; backface-visibility: visible !important; -webkit-backface-visibility: visible !important; flex: 1; display: flex; background: var(--note-bg, #fff2a8) !important; padding: 12px 10px 12px 10px; }
+    .notes-back{ position: static !important; transform: none !important; backface-visibility: visible !important; -webkit-backface-visibility: visible !important; flex: 1; min-width: 0; overflow-x: hidden; display: flex; background: var(--note-bg, #fff2a8) !important; padding: 12px 10px 12px 10px; }
     .notes-back.nb-over{ display: grid !important; }
-    header{ right: calc((100 - var(--tw)) * 1vw + 2px); }
+    header{ right: min(calc((100 - var(--tw)) * 1vw + 2px), calc(100vw - 46px)); }
+    .stage, .app{ overflow: hidden; }
     .cycles-scroll:not(.agenda) .cyc .digits{ font-size: min(calc(var(--tw) * 0.24vw), 34vh, 260px); }
     header .header-icon{ color: rgba(255,255,255,.92) !important; }
+    body.tw0 header .header-icon{ color: #202124 !important; }
   }
 </style>
 
@@ -5677,15 +5679,17 @@ if ('serviceWorker' in navigator) {
     // v146: draggable dividers between the three columns (timer | note | clock); widths remembered, double-click resets
     var COLS_KEY = 'tiger_cols_v1', cols = { tw: 40, cw: 22 };
     try{ var cs = JSON.parse(localStorage.getItem(COLS_KEY) || 'null'); if(cs && cs.tw && cs.cw) cols = cs; }catch(e){}
-    function clampCols(){ cols.tw = Math.max(18, Math.min(62, cols.tw)); cols.cw = Math.max(12, Math.min(40, cols.cw)); if(100 - cols.tw - cols.cw < 20) cols.cw = 100 - cols.tw - 20; }
+    function snap(x){ return x < 2.5 ? 0 : x > 97.5 ? 100 : x; }
+    // any column can be pulled down to zero; the other two share the screen (content is sized in vw, so it follows)
+    function clampCols(){ cols.tw = snap(Math.max(0, Math.min(100, cols.tw))); cols.cw = snap(Math.max(0, Math.min(100, cols.cw))); if(cols.tw + cols.cw > 100) cols.cw = 100 - cols.tw; }
     var dvA = document.createElement('div'), dvB = document.createElement('div');
     dvA.className = dvB.className = 'col-dv'; dvA.title = dvB.title = 'גרור לשינוי רוחב (לחיצה כפולה = איפוס)';
     document.body.appendChild(dvA); document.body.appendChild(dvB);
     function applyCols(){
       clampCols();
       var st = document.documentElement.style;
-      st.setProperty('--tw', cols.tw); st.setProperty('--cw', cols.cw);
-      dvA.style.left = cols.tw + 'vw'; dvB.style.left = (100 - cols.cw) + 'vw';
+      st.setProperty('--tw', cols.tw); st.setProperty('--cw', cols.cw); document.body.classList.toggle('tw0', cols.tw === 0);
+      dvA.style.left = 'clamp(7px, ' + cols.tw + 'vw, calc(100vw - 7px))'; dvB.style.left = 'clamp(7px, ' + (100 - cols.cw) + 'vw, calc(100vw - 7px))';
     }
     function dragDv(dv, fn){
       dv.addEventListener('pointerdown', function(e){
@@ -5696,8 +5700,8 @@ if ('serviceWorker' in navigator) {
       });
       dv.addEventListener('dblclick', function(){ cols = { tw: 40, cw: 22 }; applyCols(); try{ localStorage.removeItem(COLS_KEY); }catch(x){} });
     }
-    dragDv(dvA, function(p){ cols.tw = p; });
-    dragDv(dvB, function(p){ cols.cw = 100 - p; });
+    dragDv(dvA, function(p){ cols.tw = Math.min(p, 100 - cols.cw); });
+    dragDv(dvB, function(p){ cols.cw = Math.min(100 - p, 100 - cols.tw); });
     applyCols();
     applyDesk();
     if(deskMQ.addEventListener) deskMQ.addEventListener('change', applyDesk);
