@@ -2236,11 +2236,17 @@
 
     <div class="field-group">
       <div class="snd-sec-title">הכרזת "Half time"</div>
-      <div class="snd-sec-hint">באמצע אינטרוול עבודה (20 שניות ומעלה) קול אומר Half time. הקולות הם של המכשיר.</div>
+      <div class="snd-sec-hint">באמצע אינטרוול עבודה (20 שניות ומעלה) נשמעת ההכרזה. אפשר לשנות את הטקסט, לבחור קול אנגלי של המכשיר, או להקליט קול משלך (ההקלטה קודמת להקראה).</div>
       <label style="display:flex;align-items:center;gap:8px;margin:8px 0;"><input type="checkbox" id="htOn"> <span>הכרזה פעילה</span></label>
+      <div style="display:flex;align-items:center;gap:8px;margin:8px 0;"><span style="flex:0 0 42px;">טקסט</span><input type="text" id="htText" class="lib-input" dir="ltr" maxlength="60" style="flex:1;min-width:0;"></div>
       <div style="display:flex;align-items:center;gap:8px;margin:8px 0;"><span style="flex:0 0 42px;">קול</span><select id="htVoice" class="lib-input" style="flex:1;min-width:0;"></select></div>
-      <div style="display:flex;align-items:center;gap:8px;margin:8px 0;"><span style="flex:0 0 42px;">טון</span><input type="range" id="htPitch" min="0.1" max="1.6" step="0.05" style="flex:1;"><span id="htPitchVal" style="flex:0 0 34px;text-align:center;"></span></div>
-      <button type="button" class="snd-btn" id="htTest">▶ נסה</button>
+      <div style="display:flex;align-items:center;gap:8px;margin:8px 0;"><span style="flex:0 0 42px;">טון</span><input type="range" id="htPitch" min="0.5" max="1.5" step="0.05" style="flex:1;"><span id="htPitchVal" style="flex:0 0 34px;text-align:center;"></span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="snd-btn" id="htTest">▶ נסה</button>
+        <button type="button" class="snd-btn" id="htRec">🎤 הקלט</button>
+        <button type="button" class="snd-btn" id="htRecDel" hidden>מחק הקלטה</button>
+        <span id="htRecStatus" style="font-size:12px;opacity:.75;"></span>
+      </div>
     </div>
 
     <input type="file" id="fileInput" accept="audio/*,video/*,.mp3,.mp4,.avi,.wav,.m4a,.mov,.mkv,.aac,.ogg,.flac" multiple hidden>
@@ -3449,14 +3455,15 @@
     }
   }
   // v149: settings for the Half time call (on/off, voice, pitch) - kept on this device
-  var HT_KEY = 'tiger_halftime_v1', htCfg = { on: true, voice: '', pitch: 0.55 };
-  try{ var hs = JSON.parse(localStorage.getItem(HT_KEY) || 'null'); if(hs){ htCfg.on = hs.on !== false; htCfg.voice = hs.voice || ''; if(typeof hs.pitch === 'number') htCfg.pitch = hs.pitch; } }catch(e){}
+  var HT_KEY = 'tiger_halftime_v1', HT_REC_KEY = 'tiger_halftime_rec_v1', htCfg = { on: true, voice: '', pitch: 1, text: 'Half time' }, htRec = null;
+  try{ var hs = JSON.parse(localStorage.getItem(HT_KEY) || 'null'); if(hs){ htCfg.on = hs.on !== false; htCfg.voice = hs.voice || ''; if(typeof hs.pitch === 'number' && hs.pitch >= 0.5) htCfg.pitch = hs.pitch; if(hs.text) htCfg.text = hs.text; } }catch(e){}
+  try{ htRec = localStorage.getItem(HT_REC_KEY) || null; }catch(e){}
   function saveHt(){ try{ localStorage.setItem(HT_KEY, JSON.stringify(htCfg)); }catch(e){} }
   var maleVoice = null;
   function pickMaleVoice(){
     try{
       var vs = window.speechSynthesis.getVoices() || [];
-      var en = vs.filter(function(v){ return /^en/i.test(v.lang); });
+      var en = vs.filter(function(v){ return /^en[-_](us|gb)/i.test(v.lang); });
       var bad = /female|zira|samantha|susan|karen|victoria|hazel|linda|heera|tessa|moira|fiona|kate|serena|allison|ava|joanna|salli|kimberly/i;
       var good = /\bmale\b|david|mark|daniel|alex|fred|george|james|guy|ryan|tom|aaron|arthur|gordon|rishi|eric|christopher|matthew|brian|joey|justin|evan|reed/i;
       var pool = en.filter(function(v){ return !bad.test(v.name); });
@@ -3469,14 +3476,41 @@
     if(!on || !sel) return;
     function fillVoices(){
       var vs = []; try{ vs = window.speechSynthesis.getVoices() || []; }catch(e){}
-      vs = vs.slice().sort(function(a, b){ var ea = /^en/i.test(a.lang) ? 0 : 1, eb = /^en/i.test(b.lang) ? 0 : 1; return ea - eb || a.name.localeCompare(b.name); });
+      vs = vs.filter(function(v){ return /^en[-_](us|gb)/i.test(v.lang); }).sort(function(a, b){ return a.lang.localeCompare(b.lang) || a.name.localeCompare(b.name); });
       sel.innerHTML = '';
       var o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'אוטומטי (קול גברי)'; sel.appendChild(o0);
-      vs.forEach(function(v){ var o = document.createElement('option'); o.value = v.name; o.textContent = v.name + ' (' + v.lang + ')'; sel.appendChild(o); });
+      vs.forEach(function(v){ var o = document.createElement('option'); o.value = v.name; o.textContent = v.name + ' (' + (/gb/i.test(v.lang) ? 'בריטי' : 'אמריקאי') + ')'; sel.appendChild(o); });
       sel.value = htCfg.voice;
       if(sel.value !== htCfg.voice) sel.value = '';
     }
-    function show(){ on.checked = htCfg.on; pit.value = htCfg.pitch; pv.textContent = Number(htCfg.pitch).toFixed(2); fillVoices(); }
+    var txt = document.getElementById('htText'), recB = document.getElementById('htRec'), delB = document.getElementById('htRecDel'), recS = document.getElementById('htRecStatus');
+    function recUi(){ delB.hidden = !htRec; recS.textContent = htRec ? 'יש הקלטה (תושמע במקום ההקראה)' : ''; }
+    txt.addEventListener('input', function(){ htCfg.text = txt.value.trim() || 'Half time'; saveHt(); });
+    delB.addEventListener('click', function(){ htRec = null; try{ localStorage.removeItem(HT_REC_KEY); }catch(e){} recUi(); });
+    var mr = null, mrTimer = null;
+    recB.addEventListener('click', function(){
+      if(mr){ try{ mr.stop(); }catch(e){} return; }
+      if(!navigator.mediaDevices || !window.MediaRecorder){ recS.textContent = 'ההקלטה לא נתמכת בדפדפן הזה'; return; }
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
+        var chunks = [];
+        mr = new MediaRecorder(stream);
+        mr.ondataavailable = function(e){ if(e.data && e.data.size) chunks.push(e.data); };
+        mr.onstop = function(){
+          clearTimeout(mrTimer); stream.getTracks().forEach(function(t){ t.stop(); });
+          recB.textContent = '🎤 הקלט'; mr = null;
+          var blob = new Blob(chunks, { type: chunks[0] && chunks[0].type || 'audio/webm' });
+          var fr = new FileReader();
+          fr.onload = function(){
+            try{ localStorage.setItem(HT_REC_KEY, fr.result); htRec = fr.result; recS.textContent = ''; recUi(); sayHalfTime(); }
+            catch(e){ recS.textContent = 'ההקלטה גדולה מדי לשמירה'; }
+          };
+          fr.readAsDataURL(blob);
+        };
+        mr.start(); recB.textContent = '⏹ עצור'; recS.textContent = 'מקליט… (עד 5 שניות)';
+        mrTimer = setTimeout(function(){ try{ mr.stop(); }catch(e){} }, 5000);
+      }).catch(function(){ recS.textContent = 'אין הרשאה למיקרופון'; });
+    });
+    function show(){ txt.value = htCfg.text; recUi(); on.checked = htCfg.on; pit.value = htCfg.pitch; pv.textContent = Number(htCfg.pitch).toFixed(2); fillVoices(); }
     on.addEventListener('change', function(){ htCfg.on = on.checked; saveHt(); });
     sel.addEventListener('change', function(){ htCfg.voice = sel.value; saveHt(); sayHalfTime(); });
     pit.addEventListener('input', function(){ htCfg.pitch = Number(pit.value); pv.textContent = htCfg.pitch.toFixed(2); saveHt(); });
@@ -3488,8 +3522,9 @@
   })();
   function sayHalfTime(){
     try{
+      if(htRec){ try{ var au = new Audio(htRec); au.volume = 1; au.play().catch(function(){}); }catch(e){} return; }
       if(!window.speechSynthesis) return;
-      var u = new SpeechSynthesisUtterance('Half time');
+      var u = new SpeechSynthesisUtterance(htCfg.text || 'Half time');
       if(!maleVoice) pickMaleVoice();
       var chosen = null;
       if(htCfg.voice){ chosen = (window.speechSynthesis.getVoices() || []).filter(function(v){ return v.name === htCfg.voice; })[0] || null; }
