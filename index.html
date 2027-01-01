@@ -3191,6 +3191,7 @@
     if(!skipCue) cuePhaseStart(cueKind);
     vibrate(cueKind === 'work' ? [40] : [15,60,15]);
     lastBeepSecond = null;
+    step._htDone = false;
     if(autoStartTimer && step.reps == null){ phaseEndAt = Date.now() + step.dur*1000; }
     else { phaseEndAt = null; }
     if(step.reps != null){
@@ -3433,6 +3434,33 @@
     setRingFraction(Math.min(1, Math.max(0, frac)));
     timeDisplay.textContent = fmtTime(remainingSec);
     var wholeSec = Math.ceil(remainingSec);
+    // v148: a man's voice says "Half time" when half of a work interval has passed (intervals of 20s or more)
+    if(!step._htDone && step.reps == null && step.dur >= 20 && ((step.iv && step.iv._cueKind) || 'work') === 'work' && remainingSec <= step.dur/2 && remainingSec > step.dur/2 - 3){
+      step._htDone = true; sayHalfTime();
+    }
+  }
+  var maleVoice = null;
+  function pickMaleVoice(){
+    try{
+      var vs = window.speechSynthesis.getVoices() || [];
+      var en = vs.filter(function(v){ return /^en/i.test(v.lang); });
+      var bad = /female|zira|samantha|susan|karen|victoria|hazel|linda|heera|tessa|moira|fiona|kate|serena|allison|ava|joanna|salli|kimberly/i;
+      var good = /\bmale\b|david|mark|daniel|alex|fred|george|james|guy|ryan|tom|aaron|arthur|gordon|rishi|eric|christopher|matthew|brian|joey|justin|evan|reed/i;
+      var pool = en.filter(function(v){ return !bad.test(v.name); });
+      maleVoice = pool.filter(function(v){ return good.test(v.name); })[0] || pool[0] || en[0] || null;
+    }catch(e){ maleVoice = null; }
+  }
+  try{ if(window.speechSynthesis){ pickMaleVoice(); window.speechSynthesis.addEventListener('voiceschanged', pickMaleVoice); } }catch(e){}
+  function sayHalfTime(){
+    try{
+      if(!window.speechSynthesis) return;
+      var u = new SpeechSynthesisUtterance('Half time');
+      if(!maleVoice) pickMaleVoice();
+      if(maleVoice){ u.voice = maleVoice; u.lang = maleVoice.lang; } else { u.lang = 'en-US'; }
+      u.pitch = 0.55; u.rate = 0.95; u.volume = 1;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    }catch(e){}
   }
   // v129: keep cues audible when the app is in the background / another window is in front.
   // 1) the tick runs in a Web Worker (page timers get throttled to ~1/sec or less when hidden),
