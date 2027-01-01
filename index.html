@@ -2234,6 +2234,15 @@
       <div class="sound-pick-list" id="soundPickerList"></div>
     </div>
 
+    <div class="field-group">
+      <div class="snd-sec-title">הכרזת "Half time"</div>
+      <div class="snd-sec-hint">באמצע אינטרוול עבודה (20 שניות ומעלה) קול אומר Half time. הקולות הם של המכשיר.</div>
+      <label style="display:flex;align-items:center;gap:8px;margin:8px 0;"><input type="checkbox" id="htOn"> <span>הכרזה פעילה</span></label>
+      <div style="display:flex;align-items:center;gap:8px;margin:8px 0;"><span style="flex:0 0 42px;">קול</span><select id="htVoice" class="lib-input" style="flex:1;min-width:0;"></select></div>
+      <div style="display:flex;align-items:center;gap:8px;margin:8px 0;"><span style="flex:0 0 42px;">טון</span><input type="range" id="htPitch" min="0.1" max="1.6" step="0.05" style="flex:1;"><span id="htPitchVal" style="flex:0 0 34px;text-align:center;"></span></div>
+      <button type="button" class="snd-btn" id="htTest">▶ נסה</button>
+    </div>
+
     <input type="file" id="fileInput" accept="audio/*,video/*,.mp3,.mp4,.avi,.wav,.m4a,.mov,.mkv,.aac,.ogg,.flac" multiple hidden>
     </div>
     <div class="settings-footer snd-footer">
@@ -3435,10 +3444,14 @@
     timeDisplay.textContent = fmtTime(remainingSec);
     var wholeSec = Math.ceil(remainingSec);
     // v148: a man's voice says "Half time" when half of a work interval has passed (intervals of 20s or more)
-    if(!step._htDone && step.reps == null && step.dur >= 20 && ((step.iv && step.iv._cueKind) || 'work') === 'work' && remainingSec <= step.dur/2 && remainingSec > step.dur/2 - 3){
+    if(htCfg.on && !step._htDone && step.reps == null && step.dur >= 20 && ((step.iv && step.iv._cueKind) || 'work') === 'work' && remainingSec <= step.dur/2 && remainingSec > step.dur/2 - 3){
       step._htDone = true; sayHalfTime();
     }
   }
+  // v149: settings for the Half time call (on/off, voice, pitch) - kept on this device
+  var HT_KEY = 'tiger_halftime_v1', htCfg = { on: true, voice: '', pitch: 0.55 };
+  try{ var hs = JSON.parse(localStorage.getItem(HT_KEY) || 'null'); if(hs){ htCfg.on = hs.on !== false; htCfg.voice = hs.voice || ''; if(typeof hs.pitch === 'number') htCfg.pitch = hs.pitch; } }catch(e){}
+  function saveHt(){ try{ localStorage.setItem(HT_KEY, JSON.stringify(htCfg)); }catch(e){} }
   var maleVoice = null;
   function pickMaleVoice(){
     try{
@@ -3451,13 +3464,38 @@
     }catch(e){ maleVoice = null; }
   }
   try{ if(window.speechSynthesis){ pickMaleVoice(); window.speechSynthesis.addEventListener('voiceschanged', pickMaleVoice); } }catch(e){}
+  (function wireHt(){
+    var on = document.getElementById('htOn'), sel = document.getElementById('htVoice'), pit = document.getElementById('htPitch'), pv = document.getElementById('htPitchVal'), test = document.getElementById('htTest'), ov = document.getElementById('soundLibraryOverlay');
+    if(!on || !sel) return;
+    function fillVoices(){
+      var vs = []; try{ vs = window.speechSynthesis.getVoices() || []; }catch(e){}
+      vs = vs.slice().sort(function(a, b){ var ea = /^en/i.test(a.lang) ? 0 : 1, eb = /^en/i.test(b.lang) ? 0 : 1; return ea - eb || a.name.localeCompare(b.name); });
+      sel.innerHTML = '';
+      var o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'אוטומטי (קול גברי)'; sel.appendChild(o0);
+      vs.forEach(function(v){ var o = document.createElement('option'); o.value = v.name; o.textContent = v.name + ' (' + v.lang + ')'; sel.appendChild(o); });
+      sel.value = htCfg.voice;
+      if(sel.value !== htCfg.voice) sel.value = '';
+    }
+    function show(){ on.checked = htCfg.on; pit.value = htCfg.pitch; pv.textContent = Number(htCfg.pitch).toFixed(2); fillVoices(); }
+    on.addEventListener('change', function(){ htCfg.on = on.checked; saveHt(); });
+    sel.addEventListener('change', function(){ htCfg.voice = sel.value; saveHt(); sayHalfTime(); });
+    pit.addEventListener('input', function(){ htCfg.pitch = Number(pit.value); pv.textContent = htCfg.pitch.toFixed(2); saveHt(); });
+    pit.addEventListener('change', function(){ sayHalfTime(); });
+    test.addEventListener('click', sayHalfTime);
+    try{ window.speechSynthesis.addEventListener('voiceschanged', fillVoices); }catch(e){}
+    if(ov) new MutationObserver(function(){ if(!ov.hidden) show(); }).observe(ov, { attributes: true, attributeFilter: ['hidden'] });
+    show();
+  })();
   function sayHalfTime(){
     try{
       if(!window.speechSynthesis) return;
       var u = new SpeechSynthesisUtterance('Half time');
       if(!maleVoice) pickMaleVoice();
-      if(maleVoice){ u.voice = maleVoice; u.lang = maleVoice.lang; } else { u.lang = 'en-US'; }
-      u.pitch = 0.55; u.rate = 0.95; u.volume = 1;
+      var chosen = null;
+      if(htCfg.voice){ chosen = (window.speechSynthesis.getVoices() || []).filter(function(v){ return v.name === htCfg.voice; })[0] || null; }
+      var use = chosen || maleVoice;
+      if(use){ u.voice = use; u.lang = use.lang; } else { u.lang = 'en-US'; }
+      u.pitch = htCfg.pitch; u.rate = 0.95; u.volume = 1;
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(u);
     }catch(e){}
